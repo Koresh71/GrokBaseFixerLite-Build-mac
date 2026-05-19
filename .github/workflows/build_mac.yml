@@ -1,0 +1,27 @@
+name: Build GrokBaseFixerLite MAC
+on: [push]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller
+          # Нет внешних зависимостей
+      - run: brew install create-dmg
+      - run: |
+          EXTRA_ARGS=""
+          for f in *.png *.jpg *.jpeg *.gif *.json *.ikd *.mp3; do if [ -e "$f" ]; then EXTRA_ARGS="$EXTRA_ARGS --add-data $f:."; fi; done
+          for dir in */; do if [ -d "$dir" ] && [[ "$(basename "$dir")" != "dist" && "$(basename "$dir")" != "build" && "$(basename "$dir")" != ".git" ]]; then EXTRA_ARGS="$EXTRA_ARGS --add-data $(basename "$dir"):$(basename "$dir")"; fi; done
+          pyinstaller --noconfirm --onedir --windowed --icon "logo.icns" --add-data "logo.icns:." $EXTRA_ARGS --name "GrokBaseFixerLite" "GrokBaseFixerLite.py"
+      - run: |
+          mkdir -p dist/dmg
+          cp -r "dist/GrokBaseFixerLite.app" dist/dmg/
+          create-dmg --volname "GrokBaseFixerLite" --window-pos 200 120 --window-size 600 400 --icon-size 100 --icon "GrokBaseFixerLite.app" 175 190 --hide-extension "GrokBaseFixerLite.app" --app-drop-link 425 190 "dist/GrokBaseFixerLite.dmg" "dist/dmg/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GrokBaseFixerLite-Mac
+          path: dist/GrokBaseFixerLite.dmg
